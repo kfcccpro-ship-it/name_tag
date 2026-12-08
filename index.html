@@ -1613,11 +1613,11 @@ const PL_LOGO_F='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAWgAAAEuCAIAAAAsh
 
 const PL_DEFS={
   A:{logoW:132,logoImg:88, fsG:47,fsPos:59,fsName:74, wPos:600,wName:900,
-     spGR:10,spRN:14,ruleH:3, gapPN:40,lsName:14, offsetY:0},
+     spGR:10,spRN:14,ruleH:3, gapPN:40,lsName:14,lsPos:0,ls2Pos:100, offsetY:0},
   B:{logoW:132,logoImg:130,fsG:47,fsPos:59,fsName:74, wPos:600,wName:900,
-     spGR:10,spRN:14,ruleH:3, gapPN:40,lsName:14, offsetY:0},
+     spGR:10,spRN:14,ruleH:3, gapPN:40,lsName:14,lsPos:0,ls2Pos:100, offsetY:0},
   C:{logoW:132,logoImg:120,fsG:47,fsPos:61,fsName:76, wPos:600,wName:900,
-     spGR:10,spRN:14,ruleH:2, gapPN:40,lsName:14, offsetY:0}
+     spGR:10,spRN:14,ruleH:2, gapPN:40,lsName:14,lsPos:0,ls2Pos:100, offsetY:0}
 };
 const PL_META={
   logoW:  ['로고 블록 폭',[120,300,2],'px','레이아웃'],
@@ -1632,7 +1632,9 @@ const PL_META={
   spRN:   ['구분선 ↔ 성명',[0,40,1],'px',null],
   ruleH:  ['구분선 두께',[0,10,1],'px',null],
   gapPN:  ['직위 ↔ 성명 간격',[10,120,2],'px',null],
-  lsName: ['성명 자간',[0,40,1],'px',null]
+  lsName: ['성명 자간',[0,40,1],'px',null],
+  lsPos:  ['직위 자간',[0,40,1],'px',null],
+  ls2Pos: ['두 글자 직위 띄움 (이사·감사)',[0,200,5],'%',null]
 };
 const PL_DESC={
   A:{n:'A형 · 네이비',d:'심볼 + MG텍스트<br>격식 있는 인상'},
@@ -1874,6 +1876,10 @@ function plApply(p,sp,mul){
 
   g.style.letterSpacing='0px'; g.style.marginRight='0px';
   nm.style.letterSpacing=M(sp.lsName)+'px'; nm.style.marginRight=M(-sp.lsName)+'px';
+  /* 직위 자간 : 기본 자간 + 두 글자 직위(이사·감사)는 글자 크기의 ls2Pos% 만큼 더 띄움 (100% = 한 칸) */
+  const pN=pos.textContent.replace(/\s/g,'').length;
+  const lsP=(sp.lsPos||0) + (pN===2 ? (sp.fsPos*(sp.ls2Pos??100)/100) : 0);
+  pos.style.letterSpacing=M(lsP)+'px'; pos.style.marginRight=M(-lsP)+'px';
   gapEl.style.width='0px';
   right.style.transform='none';
 
