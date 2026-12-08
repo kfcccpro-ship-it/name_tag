@@ -442,8 +442,8 @@ input[type=file]{display:none;}
       <div class="hero-ico">🪧</div>
       <div class="hero-ver">B 버전</div>
       <div class="hero-name">명패 출력</div>
-      <div class="hero-desc">이사장 과정 전용<br>책상 명패를 출력합니다</div>
-      <div class="hero-spec">📄 A4 1장 → 명패 1개 (앞뒤 양면)<br>📋 금고명 · 이사장 · 성명</div>
+      <div class="hero-desc">이사장 · 상근이사 · 상근감사 등<br>책상 명패를 출력합니다</div>
+      <div class="hero-spec">📄 A4 1장 → 명패 1개 (앞뒤 양면)<br>📋 금고명 · 직위 · 성명</div>
       <div class="hero-go">선택하기 →</div>
     </div>
   </div>
@@ -698,7 +698,7 @@ input[type=file]{display:none;}
   <div class="hdr-icon">🪧</div>
   <div>
     <h1>MG인재개발원 명패 출력 프로그램</h1>
-    <p>이사장 과정 전용 · 20cm × 8.0cm 양면 명패 &nbsp;|&nbsp; 📞 문의사항 : 김진배 교수</p>
+    <p>이사장·상근임원 명패 · 20cm × 8.0cm 양면 명패 &nbsp;|&nbsp; 📞 문의사항 : 김진배 교수</p>
   </div>
   <button class="hdr-back" onclick="goHero()">⇦ 버전 선택</button>
 </div>
@@ -718,7 +718,7 @@ input[type=file]{display:none;}
     <div class="upload-zone" id="plUpZone" onclick="document.getElementById('plFile').click()">
       <span class="uico">🪧</span>
       <div class="utit">엑셀 파일을 클릭하거나 드래그하여 업로드</div>
-      <div class="usub">이사장 과정이 포함된 입교자현황 파일을 올려주세요</div>
+      <div class="usub">이사장·상근임원 과정이 포함된 입교자현황 파일을 올려주세요</div>
       <span class="uext">.xlsx &nbsp;/&nbsp; .xls</span>
     </div>
     <input type="file" id="plFile" accept=".xlsx" onchange="plHandleFile(event)">
@@ -741,11 +741,20 @@ input[type=file]{display:none;}
   <div class="card hidden" id="plCardMap">
     <div class="card-title">🔗 컬럼 매핑</div>
     <div class="info-bar">ℹ️ &nbsp;<span id="plInfo">로드 중...</span></div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:#EFF6FF;border:2px solid #3B82F6;border-radius:10px;padding:12px 14px;margin-bottom:14px;">
+      <span style="font-size:15px;font-weight:900;color:#1E40AF;">👔 기본 직위</span>
+      <select id="plPosDef" onchange="plPosChange()" style="padding:8px 10px;border:1.5px solid #93C5FD;border-radius:8px;font-family:inherit;font-size:15px;font-weight:800;">
+        <option value="이사장">이사장</option><option value="상근이사">상근이사</option><option value="상근감사">상근감사</option><option value="custom">직접 입력</option>
+      </select>
+      <input id="plPosTxt" placeholder="직위 입력 (예: 전무)" oninput="plPosChange()" style="display:none;width:170px;padding:9px 11px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:14px;font-weight:700;">
+      <span style="font-size:12px;color:#1E3A8A;">엑셀에 '직위' 열이 없거나 칸이 비어 있으면 이 직위로 출력됩니다</span>
+    </div>
     <div id="plMapSec">
     <div class="map-grid">
       <div class="map-item"><div class="fn">지부 <span style="font-size:10px;color:#94A3B8;">(예: 경기)</span></div><div class="fh">금고명 앞에 표기</div><select id="pc-region"><option value="">-- 선택 --</option></select></div>
       <div class="map-item"><div class="fn">금고명 <span style="font-size:10px;color:#94A3B8;">(예: 화산)</span></div><div class="fh">뒤에 "새마을금고" 자동 추가</div><select id="pc-union"><option value="">-- 선택 --</option></select></div>
       <div class="map-item"><div class="fn">성명</div><div class="fh">명패 중앙 대형 표기</div><select id="pc-name"><option value="">-- 선택 --</option></select></div>
+      <div class="map-item"><div class="fn">직위 <span style="font-size:10px;color:#94A3B8;">(선택)</span></div><div class="fh">열이 있으면 사람별 직위 · 없으면 기본 직위</div><select id="pc-pos"><option value="">-- 선택 --</option></select></div>
     </div>
     <div style="background:#F0FDF4;border:1.5px solid #A7F3D0;border-radius:9px;padding:12px 14px;margin-top:4px;font-size:13px;color:#065F46;">
       ✅ <strong>조합 결과 미리보기</strong> &nbsp;→&nbsp; <span id="plSample" style="font-weight:800;">-</span>
@@ -755,10 +764,12 @@ input[type=file]{display:none;}
     <!-- 수기 입력 -->
     <div style="background:#FFFBEB;border:1.5px solid #FCD34D;border-radius:10px;padding:14px 16px;margin-top:14px;">
       <div style="font-size:14px;font-weight:800;color:#92400E;margin-bottom:4px;">✏️ 수기 입력 <span style="font-size:12px;font-weight:600;color:#A16207;">— 엑셀에 없는 분 직접 추가</span></div>
-      <div style="font-size:12px;color:#A16207;margin-bottom:10px;">금고명만 입력하면 "새마을금고"는 자동으로 붙습니다 · 직위는 "이사장" 고정 · 입력 후 Enter 또는 [추가]</div>
+      <div style="font-size:12px;color:#A16207;margin-bottom:10px;">금고명만 입력하면 "새마을금고"는 자동으로 붙습니다 · 직위를 비워두면 위 [기본 직위] 적용 · 입력 후 Enter 또는 [추가]</div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
         <input id="plMR" placeholder="지부 (예: 서울)" style="width:130px;padding:9px 11px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:14px;" onkeydown="if(event.key==='Enter')plManAdd()">
         <input id="plMU" placeholder="금고명 (예: 광진자양)" style="width:190px;padding:9px 11px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:14px;" onkeydown="if(event.key==='Enter')plManAdd()">
+        <input id="plMP" list="plPosList" placeholder="직위 (비우면 기본)" style="width:150px;padding:9px 11px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:14px;" onkeydown="if(event.key==='Enter')plManAdd()">
+        <datalist id="plPosList"><option value="이사장"><option value="상근이사"><option value="상근감사"></datalist>
         <input id="plMN" placeholder="성명 (필수)" style="width:150px;padding:9px 11px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:14px;" onkeydown="if(event.key==='Enter')plManAdd()">
         <button class="btn btn-primary" onclick="plManAdd()">➕ 추가</button>
       </div>
@@ -1605,7 +1616,7 @@ const PL_META={
   logoImg:['로고 이미지 크기',[50,240,2],'px',null],
   offsetY:['전체 수직 위치',[-40,40,1],'px',null],
   fsG:    ['금고명 크기',[18,90,1],'px','글자 크기'],
-  fsPos:  ['직위(이사장) 크기',[30,110,1],'px',null],
+  fsPos:  ['직위 크기',[30,110,1],'px',null],
   fsName: ['성명 크기',[30,120,1],'px',null],
   wPos:   ['직위 굵기',[300,900,100],'','굵기'],
   wName:  ['성명 굵기',[300,900,100],'',null],
@@ -1623,17 +1634,18 @@ const PL_DESC={
 const PL_AUTO={
   'pc-region':['지부','지역','지역명','시도'],
   'pc-union' :['금고명'],
-  'pc-name'  :['성명','이름','name']
+  'pc-name'  :['성명','이름','name'],
+  'pc-pos'   :['직위','직책','직명']
 };
 
 let plWB=null, plRows=[], plHdrs=[], plPage=0;
 let plSP={A:{...PL_DEFS.A},B:{...PL_DEFS.B},C:{...PL_DEFS.C}};
 const PL_BLEED_MM=2;   /* 로고 색 재단 여유 (자르는 선 밖으로 더 칠하는 폭) */
-const PL_INIT={design:'B', mode:'bleed', ml:0.6, mt:0.6, frame:5, fold:'top', guide:'thin', cutX:198, cutY:160};
+const PL_INIT={pos:'이사장', design:'B', mode:'bleed', ml:0.6, mt:0.6, frame:5, fold:'top', guide:'thin', cutX:198, cutY:160};
 if(window.MG_CFG && MG_CFG.B){
   const c=MG_CFG.B;
   if(c.sp) ['A','B','C'].forEach(t=>{ if(c.sp[t]) Object.assign(PL_DEFS[t], c.sp[t]); });
-  ['design','mode','ml','mt','frame','fold','guide','cutX','cutY'].forEach(k=>{ if(c[k]!==undefined) PL_INIT[k]=c[k]; });
+  ['pos','design','mode','ml','mt','frame','fold','guide','cutX','cutY'].forEach(k=>{ if(c[k]!==undefined) PL_INIT[k]=c[k]; });
 }
 let plCur=PL_INIT.design, plDesign=PL_INIT.design;
 
@@ -1657,10 +1669,10 @@ function plProcess(file){
     });
     /* 이사장 과정 자동 탐지 */
     let found=-1;
-    names.forEach((n,i)=>{ if(found<0 && n.indexOf('이사장')>=0) found=i; });
+    names.forEach((n,i)=>{ if(found<0 && /이사장|상근|임원/.test(n)) found=i; });
     const hint=document.getElementById('plSheetHint');
-    if(found>=0){ sel.value=found; hint.textContent=`✅ '이사장' 과정 자동 탐지 → 시트 ${found+1}: ${names[found]}`; }
-    else { sel.value=names.length>1?1:0; hint.textContent='⚠️ 이사장 과정을 찾지 못했습니다. 직접 선택하세요.'; }
+    if(found>=0){ sel.value=found; hint.textContent=`✅ 이사장·상근임원 과정 자동 탐지 → 시트 ${found+1}: ${names[found]}`; }
+    else { sel.value=names.length>1?1:0; hint.textContent='⚠️ 이사장·상근임원 과정 시트를 찾지 못했습니다. 직접 선택하세요.'; }
     document.getElementById('plSheetBox').style.display='block';
   };
   r.readAsArrayBuffer(file);
@@ -1727,8 +1739,9 @@ function plManAdd(){
   const r=document.getElementById('plMR'), u=document.getElementById('plMU'), n=document.getElementById('plMN');
   const nm=n.value.trim();
   if(!nm){ alert('성명을 입력하세요.'); n.focus(); return; }
-  plManual.push({r:r.value.trim(), u:u.value.trim().replace(/\s*새마을금고$/,''), n:nm});
-  n.value=''; u.value=''; u.focus();   /* 지부는 유지 (연속 입력 편의) */
+  const pp=document.getElementById('plMP');
+  plManual.push({r:r.value.trim(), u:u.value.trim().replace(/\s*새마을금고$/,''), p:pp.value.trim(), n:nm});
+  n.value=''; u.value=''; u.focus();   /* 지부·직위는 유지 (연속 입력 편의) */
   plManRender();
 }
 function plManDel(i){ plManual.splice(i,1); plManRender(); }
@@ -1738,7 +1751,7 @@ function plManRender(){
   box.innerHTML = plManual.length ? plManual.map((m,i)=>
     `<div style="display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #FDE68A;border-radius:7px;padding:6px 10px;margin-top:5px;font-size:13px;">
        <span style="font-weight:800;color:#92400E;min-width:34px;">${base+i+1}번</span>
-       <span style="flex:1;">${esc((m.r+' '+m.u+'새마을금고').trim())} / 이사장 <b>${esc(m.n)}</b></span>
+       <span style="flex:1;">${esc((m.r+' '+m.u+'새마을금고').trim())} / ${esc(m.p||plPosDefault())}${m.p?'':' <span style="font-size:11px;color:#A16207;">(기본)</span>'} <b>${esc(m.n)}</b></span>
        <button class="btn btn-secondary" style="padding:3px 10px;font-size:12px;" onclick="plManDel(${i})">✕ 삭제</button>
      </div>`).join('') + `<div style="font-size:12px;color:#92400E;margin-top:6px;font-weight:700;">수기 ${plManual.length}명 · 전체 ${base+plManual.length}명</div>`
     : '<div style="font-size:12px;color:#A16207;">아직 추가된 분이 없습니다.</div>';
@@ -1747,19 +1760,36 @@ function plManRender(){
 function plGv(row,id){ const c=document.getElementById(id).value; return c?String(row[c]??''):''; }
 function plGetRows(){
   return plExcelRows().concat(plManual.map(m=>({
-    g:(m.r+' '+m.u+'새마을금고').trim(), p:'이사장', n:m.n })));
+    g:(m.r+' '+m.u+'새마을금고').trim(), p:m.p||plPosDefault(), n:m.n })));
 }
 function plExcelRows(){
   return plRows.map(r=>({
     g: (plGv(r,'pc-region')+' '+plGv(r,'pc-union')+'새마을금고').trim(),
-    p: '이사장',
+    p: plGv(r,'pc-pos').trim() || plPosDefault(),
     n: plGv(r,'pc-name')
   })).filter(x=>x.n);
 }
 function plUpdSample(){
   const rs=plGetRows();
   document.getElementById('plSample').textContent =
-    rs.length ? `${rs[0].g}  /  이사장  ${rs[0].n}  (총 ${rs.length}명)` : '-';
+    rs.length ? `${rs[0].g}  /  ${rs[0].p}  ${rs[0].n}  (총 ${rs.length}명)` : '-';
+}
+/* ── 기본 직위 ── */
+function plPosDefault(){
+  const s=document.getElementById('plPosDef').value;
+  return s==='custom' ? (document.getElementById('plPosTxt').value.trim()||'이사장') : s;
+}
+function plPosChange(){
+  const custom=document.getElementById('plPosDef').value==='custom';
+  document.getElementById('plPosTxt').style.display=custom?'':'none';
+  plUpdSample(); plManRender();
+}
+function plPosInit(v){
+  v=v||'이사장';
+  const sel=document.getElementById('plPosDef'), tx=document.getElementById('plPosTxt');
+  if(['이사장','상근이사','상근감사'].includes(v)){ sel.value=v; tx.value=''; }
+  else { sel.value='custom'; tx.value=v; }
+  tx.style.display=sel.value==='custom'?'':'none';
 }
 
 /* ── 스텝 ── */
@@ -2171,6 +2201,7 @@ function plPrint(mode){
 </div>
 <script>
 const ADM_PW = (window.MG_CFG && MG_CFG.pw) || '1234';
+plPosInit(PL_INIT.pos);
 /* 고정 기본값을 화면 입력칸에도 즉시 반영 */
 (function(){ const g=id=>document.getElementById(id);
   g('plPaperMode').value=PL_INIT.mode; g('plFoldDir').value=PL_INIT.fold; g('plGuide').value=PL_INIT.guide;
@@ -2187,7 +2218,7 @@ function admOpen(){
   document.getElementById('admSum').innerHTML =
     '<b>저장될 값 미리보기</b><br>'+
     '· 명찰 : 줄 수 '+({auto:'자동',one:'1줄 강제',two:'2줄 강제',manual:'직접 입력'}[a['course-lines']||'auto'])+' / 과정명 '+a['fs-course']+' / 성명 '+a['fs-name']+' / 지역·금고 '+a['fs-region']+' / 사번 '+a['fs-id']+'<br>'+
-    '· 명패 : 기본 디자인 <b>'+plDesign+'형</b> · 로고블록 '+b.logoW+' · 금고명 '+b.fsG+' · 성명 '+b.fsName+' (A·B·C형 각각 저장)<br>'+
+    '· 명패 : 기본 직위 <b>'+plPosDefault()+'</b> · 기본 디자인 <b>'+plDesign+'형</b> · 로고블록 '+b.logoW+' · 금고명 '+b.fsG+' · 성명 '+b.fsName+' (A·B·C형 각각 저장)<br>'+
     '· 용지 : 좌 '+plPaper.ml+'cm / 상 '+plPaper.mt+'cm · 흰 테두리 '+plFrame+'mm<br>· 파란 점선 : 세로 '+plCut.x+'mm / 가로 '+plCut.y+'mm · 접힘 '+(document.getElementById('plFoldDir').value==='top'?'▲위':'▼아래');
   document.getElementById('admNewPw').value='';
   document.getElementById('admBox').style.display='flex';
@@ -2206,7 +2237,7 @@ function admSave(factory){
   if(!factory){
     cfg={ savedAt:ds+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),
       A: admCurA(),
-      B:{ sp:{A:{...plSP.A},B:{...plSP.B},C:{...plSP.C}}, design:plDesign,
+      B:{ sp:{A:{...plSP.A},B:{...plSP.B},C:{...plSP.C}}, design:plDesign, pos:plPosDefault(),
           mode:document.getElementById('plPaperMode').value, ml:plPaper.ml, mt:plPaper.mt, frame:plFrame, cutX:plCut.x, cutY:plCut.y,
           fold:document.getElementById('plFoldDir').value, guide:document.getElementById('plGuide').value } };
   }
