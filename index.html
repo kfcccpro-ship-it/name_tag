@@ -744,7 +744,7 @@ input[type=file]{display:none;}
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:#EFF6FF;border:2px solid #3B82F6;border-radius:10px;padding:12px 14px;margin-bottom:14px;">
       <span style="font-size:15px;font-weight:900;color:#1E40AF;">👔 기본 직위</span>
       <select id="plPosDef" onchange="plPosChange()" style="padding:8px 10px;border:1.5px solid #93C5FD;border-radius:8px;font-family:inherit;font-size:15px;font-weight:800;">
-        <option value="이사장">이사장</option><option value="상근이사">상근이사</option><option value="상근감사">상근감사</option><option value="custom">직접 입력</option>
+        <option value="이사장">이사장</option><option value="상근이사">상근이사</option><option value="상근감사">상근감사</option><option value="이사">이사</option><option value="감사">감사</option><option value="custom">직접 입력</option>
       </select>
       <input id="plPosTxt" placeholder="직위 입력 (예: 전무)" oninput="plPosChange()" style="display:none;width:170px;padding:9px 11px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:14px;font-weight:700;">
       <span style="font-size:12px;color:#1E3A8A;">엑셀에 '직위' 열이 없거나 칸이 비어 있으면 이 직위로 출력됩니다</span>
@@ -758,6 +758,7 @@ input[type=file]{display:none;}
     </div>
     <div style="background:#F0FDF4;border:1.5px solid #A7F3D0;border-radius:9px;padding:12px 14px;margin-top:4px;font-size:13px;color:#065F46;">
       ✅ <strong>조합 결과 미리보기</strong> &nbsp;→&nbsp; <span id="plSample" style="font-weight:800;">-</span>
+      <div id="plPosSum" style="margin-top:7px;font-size:12.5px;color:#1E3A8A;"></div>
     </div>
     </div>
 
@@ -769,7 +770,7 @@ input[type=file]{display:none;}
         <input id="plMR" placeholder="지부 (예: 서울)" style="width:130px;padding:9px 11px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:14px;" onkeydown="if(event.key==='Enter')plManAdd()">
         <input id="plMU" placeholder="금고명 (예: 광진자양)" style="width:190px;padding:9px 11px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:14px;" onkeydown="if(event.key==='Enter')plManAdd()">
         <input id="plMP" list="plPosList" placeholder="직위 (비우면 기본)" style="width:150px;padding:9px 11px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:14px;" onkeydown="if(event.key==='Enter')plManAdd()">
-        <datalist id="plPosList"><option value="이사장"><option value="상근이사"><option value="상근감사"></datalist>
+        <datalist id="plPosList"><option value="이사장"><option value="상근이사"><option value="상근감사"><option value="이사"><option value="감사"></datalist>
         <input id="plMN" placeholder="성명 (필수)" style="width:150px;padding:9px 11px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:14px;" onkeydown="if(event.key==='Enter')plManAdd()">
         <button class="btn btn-primary" onclick="plManAdd()">➕ 추가</button>
       </div>
@@ -811,6 +812,13 @@ input[type=file]{display:none;}
             <span class="page-txt" id="plPageTxt">1/1</span>
             <button class="nav-btn" id="plNext" onclick="plChPage(1)">▶</button>
             <span style="font-size:12px;color:var(--sub);margin-left:6px;" id="plWho"></span>
+            <span style="display:inline-flex;align-items:center;gap:6px;background:#EFF6FF;border:2px solid #3B82F6;border-radius:9px;padding:4px 8px;margin-left:6px;">
+              <b style="font-size:13px;color:#1E40AF;">👔 이 분 직위</b>
+              <input id="plPosOne" list="plPosList" oninput="plPosOneSet(this.value,false)" onchange="plPosOneSet(this.value,true)"
+                style="width:110px;padding:5px 8px;border:1.5px solid #93C5FD;border-radius:6px;font-family:inherit;font-size:14px;font-weight:800;">
+              <button class="btn btn-secondary" style="padding:3px 8px;font-size:11.5px;" title="엑셀·기본 직위로 되돌리기" onclick="plPosOneSet('',true)">↺</button>
+              <span id="plPosOneTag" style="font-size:11px;color:#64748B;"></span>
+            </span>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn btn-green" onclick="plPrint('all')">🖨️ 전체 인쇄</button>
@@ -1719,6 +1727,14 @@ function plLoadMapping(){
     }
     sel.onchange=plUpdSample;
   });
+  /* '직위' 열 이름이 없어도, 값이 이사장·상근이사·상근감사·이사·감사로 채워진 열을 찾아 자동 연결 */
+  const ps=document.getElementById('pc-pos');
+  if(!ps.value){
+    const hit=plHdrs.find(h=>{ const v=plRows.map(r=>String(r[h]||'').replace(/\s/g,'')).filter(x=>x);
+      return v.length && v.filter(x=>PL_POS_KNOWN.includes(x)).length/v.length>=0.6; });
+    if(hit) ps.value=hit;
+  }
+  plRows.forEach(r=>delete r._pos);
   plUpdSample(); plShowMap(); plManRender();
   plStep(2);
 }
@@ -1740,7 +1756,7 @@ function plManAdd(){
   const nm=n.value.trim();
   if(!nm){ alert('성명을 입력하세요.'); n.focus(); return; }
   const pp=document.getElementById('plMP');
-  plManual.push({r:r.value.trim(), u:u.value.trim().replace(/\s*새마을금고$/,''), p:pp.value.trim(), n:nm});
+  plManual.push({r:r.value.trim(), u:u.value.trim().replace(/\s*새마을금고$/,''), p:plPosNorm(pp.value), n:nm});
   n.value=''; u.value=''; u.focus();   /* 지부·직위는 유지 (연속 입력 편의) */
   plManRender();
 }
@@ -1760,21 +1776,29 @@ function plManRender(){
 function plGv(row,id){ const c=document.getElementById(id).value; return c?String(row[c]??''):''; }
 function plGetRows(){
   return plExcelRows().concat(plManual.map(m=>({
-    g:(m.r+' '+m.u+'새마을금고').trim(), p:m.p||plPosDefault(), n:m.n })));
+    g:(m.r+' '+m.u+'새마을금고').trim(), p:m.p||plPosDefault(), n:m.n, src:m, man:true, own:!!m.p })));
 }
 function plExcelRows(){
   return plRows.map(r=>({
     g: (plGv(r,'pc-region')+' '+plGv(r,'pc-union')+'새마을금고').trim(),
-    p: plGv(r,'pc-pos').trim() || plPosDefault(),
-    n: plGv(r,'pc-name')
+    p: r._pos || plPosNorm(plGv(r,'pc-pos')) || plPosDefault(),
+    n: plGv(r,'pc-name'), src:r, own:!!r._pos
   })).filter(x=>x.n);
 }
 function plUpdSample(){
   const rs=plGetRows();
   document.getElementById('plSample').textContent =
     rs.length ? `${rs[0].g}  /  ${rs[0].p}  ${rs[0].n}  (총 ${rs.length}명)` : '-';
+  const cnt={}; rs.forEach(r=>cnt[r.p]=(cnt[r.p]||0)+1);
+  const col=document.getElementById('pc-pos').value;
+  document.getElementById('plPosSum').innerHTML = rs.length ?
+    `👔 직위 ${col?`<b>[${esc(col)}] 열에서 자동 인식</b>`:'<b>기본 직위</b> 적용'} → `+
+    Object.entries(cnt).map(([k,v])=>`<span style="display:inline-block;background:#1E40AF;color:#fff;border-radius:12px;padding:1px 9px;margin:2px 2px;">${esc(k)} ${v}명</span>`).join('') : '';
 }
 /* ── 기본 직위 ── */
+const PL_POS_KNOWN=['이사장','상근이사','상근감사','이사','감사'];
+/* 직위 값 정리 : '상근 이사' → '상근이사' 처럼 알려진 직위는 띄어쓰기 제거 */
+function plPosNorm(v){ v=String(v||'').trim(); const z=v.replace(/\s/g,''); return PL_POS_KNOWN.includes(z)?z:v; }
 function plPosDefault(){
   const s=document.getElementById('plPosDef').value;
   return s==='custom' ? (document.getElementById('plPosTxt').value.trim()||'이사장') : s;
@@ -1787,7 +1811,7 @@ function plPosChange(){
 function plPosInit(v){
   v=v||'이사장';
   const sel=document.getElementById('plPosDef'), tx=document.getElementById('plPosTxt');
-  if(['이사장','상근이사','상근감사'].includes(v)){ sel.value=v; tx.value=''; }
+  if(PL_POS_KNOWN.includes(v)){ sel.value=v; tx.value=''; }
   else { sel.value='custom'; tx.value=v; }
   tx.style.display=sel.value==='custom'?'':'none';
 }
@@ -2089,6 +2113,9 @@ function plRenderA4(){
   a4.querySelectorAll('.plate').forEach(p=>plApply(p,sp));
   document.getElementById('plPageTxt').textContent=`${plPage+1}/${rs.length}`;
   document.getElementById('plWho').textContent=`${d.g}  ${d.n}`;
+  const pi=document.getElementById('plPosOne');
+  if(pi && !plPosTyping) pi.value=d.p;
+  document.getElementById('plPosOneTag').textContent = d.own ? '✏️ 개별 수정됨' : (d.man ? '기본 직위' : (document.getElementById('pc-pos').value ? '엑셀 직위' : '기본 직위'));
   document.getElementById('plPrev').disabled=plPage===0;
   document.getElementById('plNext').disabled=plPage===rs.length-1;
   plFitA4();
@@ -2104,6 +2131,15 @@ function plFitA4(){
   wrap.style.height=(1010*k)+'px';
 }
 window.addEventListener('resize',()=>{ if(!document.getElementById('plCardPrev').classList.contains('hidden')) plFitA4(); });
+/* 미리보기에서 지금 보는 사람의 직위만 수정 (비우면 엑셀·기본 직위로 복귀) */
+let plPosTyping=false;
+function plPosOneSet(v,commit){
+  const d=plGetRows()[plPage]; if(!d) return;
+  v=plPosNorm(v);
+  if(d.man) d.src.p=v; else { if(v) d.src._pos=v; else delete d.src._pos; }
+  plPosTyping=!commit; plRenderA4(); plPosTyping=false;
+  if(commit){ plBuildPrint(null); plManRender(); }
+}
 function plChPage(x){
   const rs=plGetRows();
   plPage=Math.max(0,Math.min(rs.length-1,plPage+x));
